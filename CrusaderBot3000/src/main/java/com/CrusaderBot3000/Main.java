@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        String token = "DISCORD_TOKEN"; // Replace with your bot token
+        String token = "TOKEN"; // Replace with your bot token
 
         JDA jda = JDABuilder.createDefault(token)
                 .setActivity(Activity.watching("server stats"))
