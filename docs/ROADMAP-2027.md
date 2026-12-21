@@ -1,6 +1,6 @@
-# Crusader Bot 3000 — Roadmap 2027, ревизия 2
+# Crusader Bot 3000 — Roadmap 2027, ревизия 3
 
-**Статус:** предложение за нова продуктова концепция; не е имплементация.  
+**Статус:** продуктовата концепция е приета по принцип от собственика; предстои уточняване и имплементация. Не представлява вече разработени функции.  
 **Обхват:** един лек Discord бот за Underworld Crusaders. Само това хранилище се редактира.
 
 ## 1. Какъв бот правим?
@@ -30,6 +30,15 @@
 | `/duel`, RNG и vanity fun | Не са основен модул. Остават в backlog при доказан интерес. |
 | Bot-wide икономика, магазини, лотарии, RPG chores | Извън обхвата. |
 | Music bot, recorder, AI във всеки канал | Не в базовата версия. Тежки, външни или чувствителни интеграции се разглеждат отделно. |
+
+### Съществуващи външни ботове
+
+| Бот в Underworld Crusaders | Решение |
+|---|---|
+| Free Stuff | **Остава.** Продължава да отговаря за известията за безплатни игри. Не разработваме дублаж на тази функционалност, не променяме настройките му. |
+| Ticket Bot | **Планирана замяна** с Crusader Bot 3000 Ticket System. Текущият бот остава до успешно тестване и одобрено прехвърляне. |
+
+Целта не е непременно да остане само един бот, а всяка система да има ясно предназначение и да не се дублира.
 
 Старият bot код остава непокътнат до готова и проверена замяна. Не променяме production токена, приложението или сървъра по време на планиране.
 
@@ -89,11 +98,19 @@
 - Одит за настройките на бота и повторно извършените действия; без пълен архив на разговорите.
 - Контроли за данни и изтриване на aggregate/member data в рамките на приложимите задължения.
 
-### P2 — Requests & Ideas
+### P1 — Ticket System (замества Ticket Bot)
 
-- Един постоянен Support панел: помощ, проблем, сигнал, предложение, bug report или заявка към проекта.
-- Modal за подробности, частен ticket/thread или channel с проверени permissions; claim, add/remove participant, resolve/reopen, статус и срок.
-- История само при необходимо и разрешено архивиране. Избираем retention, staff-only transcripts, без публично качване.
+- Един постоянен Support панел с конфигурируеми категории: помощ, проблем, сигнал, bug report или заявка към проект; администраторът избира кои категории, роли и канали използва.
+- Modal с кратка причина и подробности, уникално case ID и частен ticket канал/нишка с проверени permissions. Заявителят и упълномощеният staff имат достъп; останалите членове нямат.
+- Контролен панел: Claim, Add/Remove participant, Close/Resolve, Reopen, статус и причина за приключване. Проверка на правата за всяко действие; защита от дублирани tickets и spam.
+- Staff inbox с отворени заявки, отговорник и статус; опционални известия при нови tickets, без нежелани пингове.
+- История само при необходимо и разрешено архивиране. Избираем retention, staff-only transcripts, без публично качване. Никакво автоматично копиране на стари разговори от Ticket Bot.
+- Устойчиви бутони и състояние след рестарт; обработка на липсващи канали, роли и permissions. Тестове за isolation на private tickets и конкурентно натискане на бутони.
+
+**Преминаване:** разработваме и тестваме новия модул в тестов сървър, конфигурираме производствения панел след одобрение и проверяваме реален ticket lifecycle. Старите отворени tickets се приключват или прехвърлят по договорен план; не изтриваме канали или история, които другият бот е създал. Едва след потвърждение от собственика Ticket Bot се премахва. Free Stuff остава активен.
+
+### P2 — Suggestions & Ideas
+
 - Suggestions: предложение в подходящ Forum/канал с гласуване чрез Discord или реакция, staff статус (Reviewing, Planned, Done, Declined) и отговор. Не повтаря native poll за общо гласуване.
 
 ### P2 — Events
@@ -177,11 +194,12 @@ Go е практичен компромис между малък ресурсе
 |---|---|---|
 | 0 — Technical spike | Go/Disgo + SQLite, bot login, native interaction, тестов build/benchmark, CI | Чист build, отделен test token, измерени CPU/RAM, безопасни permissions |
 | 1 — Core | /setup, /hub, /admin, persistent config, BG/EN, Components V2 | Рестарт без загуба на контролите, setup без дубликати, permission checks |
-| 2 — Voice & Parties | Join-to-create, room ownership, LFG, waitlist, voice linkage | Race tests за слотове и claim; ботът не изтрива чужди канали; cleanup и restart reconciliation |
-| 3 — Notifications & Staff | Twitch, preferences, staff inbox, moderation cases | Без повторни broadcast постове, opt-in, надеждни контроли и ограничен достъп |
-| 4 — Support & Events | Tickets, събития, suggestions, recurring reminders | Persistent interactions, isolation на частни данни, без duplicate deliveries |
-| 5 — Insights & extras | Activity aggregates, доброволни XP/leaderboard, announcements и starboard според нуждата | Измерена полза и ресурсен бюджет, retention, no level roles |
-| 6 — Optional | Dashboard/Crusader AI/game adapters | Само при потвърдена нужда и отделен бюджет/граници |
+| 2 — Ticket System | Support панел, категории, private tickets, staff workflow | Permissions isolation, restart, duplicate protection; замяна на Ticket Bot само след одобрено преминаване |
+| 3 — Voice & Parties | Join-to-create, room ownership, LFG, waitlist, voice linkage | Race tests за слотове и claim; ботът не изтрива чужди канали; cleanup и restart reconciliation |
+| 4 — Notifications & Staff | Twitch, preferences, staff inbox, moderation cases | Без повторни broadcast постове, opt-in, надеждни контроли и ограничен достъп |
+| 5 — Suggestions & Events | Събития, suggestions, recurring reminders | Persistent interactions, isolation на частни данни, без duplicate deliveries |
+| 6 — Insights & extras | Activity aggregates, доброволни XP/leaderboard, announcements и starboard според нуждата | Измерена полза и ресурсен бюджет, retention, no level roles |
+| 7 — Optional | Dashboard/Crusader AI/game adapters | Само при потвърдена нужда и отделен бюджет/граници |
 
 Миграция: запазваме историческия Java проект и commit history; новият Go бот се разработва на отделен branch, тества се със самостоятелно Discord приложение/сървър и минава cutover само след одобрение. Не стартираме два production процеса с едни и същи отговорности. Планът е в draft PR, main остава непокътнат.
 
@@ -201,7 +219,7 @@ Go е практичен компромис между малък ресурсе
 
 ## 9. Дискусионни въпроси
 
-- Кои конкретни функции от други Discord ботове харесва собственикът? Предложеният списък е baseline, не окончателен.
+- Free Stuff остава, Ticket Bot се заменя. Преди разработката на ticket модула уточняваме съществуващите категории, staff роли, панел и политиката за историята.
 - Да запазим ли опционален XP/leaderboard и един server counter, или само полезни статистики?
-- Кое е по-важно след Voice и Party: модерация, Twitch, tickets или събития?
+- Предложен ред: Ticket System веднага след Core, следван от Voice и Party. Другите P1 модули остават в плана.
 - В каква среда ще работи 24/7 и кои съществуващи канали/роли ще използва?
