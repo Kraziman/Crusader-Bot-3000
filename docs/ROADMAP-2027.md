@@ -1,182 +1,207 @@
-# Crusader Bot 3000 — Roadmap 2027
+# Crusader Bot 3000 — Roadmap 2027, ревизия 2
 
-**Статус:** проект на план за обсъждане; не представлява списък с вече реализирани функции.  
-**Обхват:** Discord ботът за Underworld Crusaders. Всички промени по бота остават в това хранилище; външни проекти се третират само като възможни интеграции.
+**Статус:** предложение за нова продуктова концепция; не е имплементация.  
+**Обхват:** един лек Discord бот за Underworld Crusaders. Само това хранилище се редактира.
 
-## 1. Визия
+## 1. Какъв бот правим?
 
-Crusader Bot 3000 да бъде собствен, целенасочен помощник на Underworld Crusaders: общност, администрация, игри, събития и Kraziman стрийминг. Ботът трябва да замени излишни общи ботове, без да превръща сървъра в игра със задължителни ежедневни задачи или да натрапва известия.
+**Community operating system за Underworld Crusaders** — не поредния generic бот с 200 команди. Модерен, но с възможно най-малко компоненти за поддръжка, бързи действия и минимално натоварване. Използва интерфейса на Discord вместо да кара всеки потребител да учи команди.
 
-- Действия чрез slash команди, бутони, селектори и лични (ephemeral) отговори, когато са подходящи.
-- Стегнат, минималистичен визуален стил: графит, тъмно и виолетови акценти, съвместими с Underworld Crusaders и Kraziman.
-- Български и английски интерфейс, с избираем език. Командите са с кратки английски имена.
-- Модулите могат да се активират поотделно; първата версия обслужва собствения сървър, без задължителна многосървърна SaaS архитектура.
-- Никакви автоматични level roles, задължителни quests, натрапчиви rank системи или платена икономика в базовата версия.
+- Постоянни интерактивни панели, контекстни менюта, бутони, dropdown-и и форми. Интерфейсите остават работещи след рестарт.
+- Стегнат графитно-виолетов дизайн, съобразен с визуалната идентичност на общността. Български и английски; кратки, групирани английски команди.
+- Един bot process, локална база, само активирани модули. Няма задължителни cloud услуги, AI API или отделен уеб сървър.
+- Без нежелани известия, постоянни публични отговори, награди за spam или дублирани Discord механики.
 
-## 2. Състояние на съществуващия бот
+## 2. Какво запазваме, заменяме или премахваме
 
-Проверена база: `main` при commit `67208b3135681942a60e63c39a6a9c27c40ef9a3` (4 юли 2025).
+Изходен код на main при commit `67208b3135681942a60e63c39a6a9c27c40ef9a3` (4 юли 2025): три Java класа, JDA 5 beta, пет slash команди, периодична статистика по канали; няма база и реални тестове. Предишните разговори за XP, SQLite, дуели и анкети не са качен код.
 
-| Област | Налична реализация |
+| Стара идея | Решение за новия план |
 |---|---|
-| Език и build | Java 17, Maven; проектът е в `CrusaderBot3000/` |
-| Discord библиотека | JDA `5.0.0-beta.22` в POM |
-| Стартиране | `Main.java` — JDA, глобални slash команди, scheduler |
-| Команди | `/ping`, `/members`, `/uptime`, `/invite`, `/help` |
-| Статистики | `StatsUpdater.java` — категория и voice канали за общо членове, онлайн хора и ботове; обновяване през 5 секунди |
-| Съхранение | Няма база данни в качения код |
-| Тестове | `AppTest.java` е празен клас |
-| Документация | README описва по-широко поведение от действително наличното; текстови команди не са реализирани в проверените класове |
+| `!help`, prefix команди, огромни command lists | Не използваме prefix команди. `/hub` като навигация, `/setup` за админи и малък брой slash команди за бързи действия. |
+| `/ping`, `/uptime` | Част от частен `/admin status`, а не основни членски команди. |
+| `/members`, `/serverinfo`, `/userinfo` | Обединени в модерен server/member overview. Не дублираме всяко поле от Discord профила. |
+| Три locked voice counters на всеки 5 секунди | Заменяме по подразбиране със status/analytics панел, обновяван ограничено; до един опционален брояч при желание. Без постоянни заявки и дублирани канали. |
+| `/poll` само за модератори | Native Discord polls + permissions. Ботът не създава отделна voting система; добавяме специфични решения за предложения и събития само при нужда. |
+| Reaction roles, welcome captcha, rules бот | Native Onboarding, Rules Screening и Channels & Roles при поддържан сървър. Custom panel само за специфични notification/game preferences или fallback. |
+| Общ anti-spam | Native AutoMod като основа; ботът добавя контекст, staff actions, отчети и защита от специфични злоупотреби без два конфликтни филтъра. |
+| Custom календар | Discord Scheduled Events като централен календар; ботът добавя групови слотове, повторяемост и напомняния, не създава втори календар. |
+| XP, нива, leaderboard | Опционален модул след стабилно core. Първо реални activity данни, после XP само ако собственика го иска. Без level roles и задължителни quests. |
+| `/duel`, RNG и vanity fun | Не са основен модул. Остават в backlog при доказан интерес. |
+| Bot-wide икономика, магазини, лотарии, RPG chores | Извън обхвата. |
+| Music bot, recorder, AI във всеки канал | Не в базовата версия. Тежки, външни или чувствителни интеграции се разглеждат отделно. |
 
-### Какво трябва да поправим преди добавяне на функции
+Старият bot код остава непокътнат до готова и проверена замяна. Не променяме production токена, приложението или сървъра по време на планиране.
 
-- Токенът в изходния код е placeholder; заменяме подхода с `DISCORD_TOKEN` от средата, без публикуване на реални токени.
-- Конфигурационни ID вместо търсене по emoji/име, за да няма създаване на дублирани канали при преименувания.
-- Създадените permissions отказват `VIEW_CHANNEL` на everyone; целта е видими, но недостъпни за свързване статистически канали (`CONNECT` deny). Промените по канали трябва да засягат само канали на бота и да се тестват в тестов сървър.
-- Прекалено чести опити за обновяване и блокиращо създаване на категория; обработваме събития, сравняваме стойности и ограничаваме заявките с периодична синхронизация.
-- Presence статистиката зависи от достъпните данни/разрешените intents; когато не е налична, показваме недостъпност, а не измислена стойност.
-- Липсват обработка на грешки, контролирано спиране, тестове и устойчиви настройки.
-- Преработваме README, build/run инструкции и hard-coded invite; `/invite` да използва конфигурирана общностна връзка.
+## 3. Системи, които си заслужава да изградим
 
-## 3. Функционални модули
+### P0 — Discord-native control center
 
-| Модул | Приоритет | Предложение |
+`/setup`: администраторски wizard за избор на канали, роли, език, enabled modules и проверка на нужните права. Предварителен преглед на създаваните ресурси и потвърждение; идемпотентност при повторно стартиране. Ботът никога не изтрива канали, които не е създал или изрично управлява.
+
+`/hub`: персонален private (ephemeral) панел. Достъп до търсене на група, стаи, събития, профил, известия, полезни линкове и support. Само активни системи и достъпни действия.
+
+`/admin`: настройки, модерация, модулен health check, диагностична информация, export на настройки и повторно публикуване на изгубени панели. Не изискваме отделен web dashboard за първите версии.
+
+### P1 — Voice Hub (най-висок потребителски приоритет)
+
+Влизаш в един join-to-create канал и получаваш временна стая; ботът премества потребителя след създаване. Собственикът управлява стаята чрез панел в text chat на voice канала, или личен панел:
+
+- име, лимит, public/private/hidden режим и позволени/блокирани участници;
+- покани, прехвърляне на собственост, claim ако собственикът напусне;
+- избираеми room presets: Casual, Gaming, Private, AFK не като нова стая, Stream — само при избрана конфигурация;
+- автоматично премахване, когато няма хора след кратък grace period; възстановяване на state след restart;
+- един потребител може да създаде ограничен брой стаи; модераторите запазват достъпа си; защитени постоянни канали никога не се изтриват.
+
+Това управлява Discord voice state и канали, без ботът да се присъединява в разговор или да записва/обработва звук.
+
+### P1 — Party Finder (LFG)
+
+Не е просто slash команда за публикуване на текст. Един постоянен панел „Създай група“ отваря форма за игра, режим/активност, роля в групата, брой хора, час (с Discord timestamp).
+
+- Интерактивна карта с актуални свободни места; присъединяване, напускане, листа на чакащите; host може да затвори/прехвърли групата.
+- Създаване на опционална временна voice стая директно от картата.
+- Групи с роли Tank/Healer/DPS или свободни слотове; конфигурируемо според играта.
+- Автоматично затваряне на приключили обяви, без спам при всяка промяна.
+- Доброволни известия по игра/режим, без автоматични mass mentions.
+- Каталог за Minecraft/Hypixel SkyBlock, WoW, Warframe, Path of Exile и произволни допълнителни игри. Не зависим от игрови API за базовия LFG.
+- Може да бъде свързано с Discord Scheduled Event, но не е задължително.
+
+**Пример:** WoW dungeon, 1 tank, 1 healer, 3 DPS. След заети слотове бутонът за нови участници става waitlist; host може да отвори voice room. След приключване стаята и обявата се почистват.
+
+### P1 — Notification Center & Creator Hub
+
+Потребителят избира какво иска да получава: Twitch, събития, LFG по игра, project releases, анонси; може да избере тих режим/часове или digest. По подразбиране няма масови пингове. За известия, базирани на Discord роли, ясно обясняваме, че локалните quiet hours не спират глобалните role pings; използваме индивидуални известия само с изричен opt-in, когато е възможно.
+
+- Twitch NotKraziman: уведомление при начало, игра и заглавие, линк, обновяване на съществуващата карта при приключване; един пост на broadcast.
+- Twitch EventSub през WebSocket при локален хост и необходимата авторизация, или webhook ако наличната инфраструктура го позволява; ограничена проверка за възстановяване след прекъсване.
+- `/stream` дава актуален статус и линк; няма изискване за OBS или StreamElements промяна.
+- Stream room preset с правила и предупреждение на участниците. Не обещава аудио цензура или гаранция срещу санкции.
+- `/links` и project updates от избрани публични GitHub releases, changelog и новини. Никакъв автоматичен достъп или публикация на private repo данни.
+
+### P1 — Staff Desk
+
+- Message/user context menu „Докладвай“ с форма за причина и видим staff-only incident inbox.
+- Стандартизирани moderation cases с ID, причина, отговорен модератор, срок и действие; история с ограничен срок за съхранение.
+- Контролирани timeout, warn, ban/unban, purge (ако е нужно) с проверка на roles/hierarchy и потвърждение при рисковани операции.
+- Сигнали за подозрителна поредица от joins; заключване на избран канал само чрез изрично staff действие или потвърден, ограничен anti-raid режим; no auto mass bans.
+- Native AutoMod alerts, без запис на всяко изтрито/редактирано съобщение по подразбиране.
+- Одит за настройките на бота и повторно извършените действия; без пълен архив на разговорите.
+- Контроли за данни и изтриване на aggregate/member data в рамките на приложимите задължения.
+
+### P2 — Requests & Ideas
+
+- Един постоянен Support панел: помощ, проблем, сигнал, предложение, bug report или заявка към проекта.
+- Modal за подробности, частен ticket/thread или channel с проверени permissions; claim, add/remove participant, resolve/reopen, статус и срок.
+- История само при необходимо и разрешено архивиране. Избираем retention, staff-only transcripts, без публично качване.
+- Suggestions: предложение в подходящ Forum/канал с гласуване чрез Discord или реакция, staff статус (Reviewing, Planned, Done, Declined) и отговор. Не повтаря native poll за общо гласуване.
+
+### P2 — Events
+
+- Създаване на Discord Scheduled Events, recurring templates, Discord timestamps, RSVP слотове ако native interested status не е достатъчен (напр. WoW raid).
+- Напомняния за заинтересованите участници при opt-in, waitlist, автоматично затваряне на регистрация.
+- Събитията и напомнянията се пазят при рестарт; запис на delivery IDs предпазва от дублиране.
+- Не изграждаме отделен календар за същите събития.
+
+### P2 — Community Insights
+
+- Server overview: общо членове, активни членове за 7/30 дни, voice време, message counts, най-използвани канали и натоварване по дни.
+- Личен private профил: собствени агрегати и игрови предпочитания; публично споделян профил само по избор.
+- По подразбиране статистиката не пази текст, voice audio или подробен дневник на всеки статус. Няма backfill с измислени данни; offline периоди се показват като липсващи.
+- Времеви класации/XP — опционални. При XP: ограничен cooldown, без bot/AFK/сам в voice и неподходящи канали; без level roles, без награди за spam.
+- Един status panel с ограничено обновяване, един опционален voice counter за тези, които го харесват. Не обновяваме статична информация през 5 секунди.
+
+### P3 — Полезни малки инструменти (избор след пилот)
+
+- Rich announcements: preview + publish, шаблони, планиране и редакция на публикации.
+- Starboard/Highlights: избрани интересни моменти от публични канали, без private/sensitive канали, авторът може да поиска премахване.
+- FAQ snippets / custom tags: бързи отговори за често задавани въпроси, без произволен код; ограничение на mentions.
+- Personal reminders: лични напомняния; opt-in и контрол на доставката.
+- Sticky information само при нужда, с throttling — предпочитаме pinned panel и Discord ресурси.
+- Role menu само за специфични случаи, които native onboarding не покрива.
+
+### P4 — Само при доказана нужда
+
+Лек уеб dashboard (само ако Discord интерфейсът не е достатъчен), повече game integrations, Crusader AI за одобрена публична документация/FAQ, music/audio отделно. Всеки експеримент е изключен по подразбиране, с измерване на ресурсите и ясна политика за данни. Няма персонални или непублични източници без изрично разрешение.
+
+## 4. UX карта
+
+| Повърхност | Кой я използва | Основни действия |
 |---|---|---|
-| Core | P0 | Lifecycle, конфигурация, permissions, локализация, router, логове, SQLite |
-| Server Stats | P0 | Трите съществуващи показателя, ID-базирани канали, контрол на достъпа и ограничени обновявания |
-| Utility | P0 | `/ping`, `/uptime`, `/help`, `/invite`, `/members`, `/serverinfo`, `/userinfo` |
-| Community | P1 | Welcome, език и незадължителни роли по интереси, правила, feedback и tickets |
-| Moderation | P1 | Лека защита от spam/mention abuse; логове и преглед на сигнали; moderation команди само при нужните права |
-| Polls & Events | P1 | Модераторска `/poll` с бутони/край, `/event`, RSVP, напомняния без нежелани пингове |
-| Activity | P2 | XP за смислени съобщения и валиден voice престой, `/profile`, `/leaderboard` |
-| Gaming | P2 | LFG, доброволни игрови роли, информация за игри и `/duel` за забавление |
-| Streaming | P2 | Twitch live известия за NotKraziman, стрийминг статус и събития |
-| Projects | P3 | Общностни проектни новини, release известия, опционални GitHub и публични уеб интеграции |
-| Crusader AI | P4 / експеримент | Помощник за правила, FAQ и проектни знания, само с одобрен източник и ясни граници |
-| Dashboard | P4 / опционално | Административен уеб панел, само след стабилен бот и доказана нужда |
+| #hub (или /hub) | Членове | Party, Voice, Events, Notifications, Support, Profile |
+| #looking-for-group | Членове | Create, Join, Leave, Waitlist, Open voice |
+| Join to Create (voice) | Членове | Влез, създай стая и управлявай |
+| #announcements / #live | Членове | Преглед на съобщения и stream карти |
+| Support панел | Членове | Open ticket, Suggest, Report |
+| Staff inbox | Модератори | Claim, Review, Resolve |
+| /setup и /admin | Администратори | Config, Permissions, Modules, Status |
 
-### Core / управление
+Това са примерни повърхности; на съществуващия сървър ги свързваме към налични канали вместо автоматично да създаваме всички. Използваме Discord Components V2, native embeds за подходящи случаи, modals, context menus и ephemeral responses. Няма копие на интерфейса на друг бот; собствена последователна визуална идентичност.
 
-Команди за администратори: `/setup`, `/config show`, `/config channel`, `/config module`, `/config language`, `/stats sync`. Не е необходим Discord Administrator permission за всеки модул; проверяваме конкретните права и role hierarchy. Тестова guild регистрация по време на разработка, отделна production конфигурация.
+## 5. Какво ще използваме (избрано за ниско натоварване)
 
-### Общност и модерация
+| Компонент | Избор |
+|---|---|
+| Runtime | Go, стабилен поддържан toolchain |
+| Discord library | Disgo (проверена стабилна версия с необходимите Components V2, gateway, REST функции; pin в go.mod) |
+| DB | SQLite през database/sql и modernc.org/sqlite (без CGO), WAL, versioned migrations, ограничен брой connections |
+| Deployment | Един executable за Windows/Linux; systemd или Docker по желание, постоянен data directory |
+| Config | Environment secrets + DB guild config; никави реални токени в GitHub |
+| Logs/Tests | Вграден slog, Go testing, benchmarks, go vet, race tests, GitHub Actions |
+| Integrations | Discord Gateway/REST, Twitch EventSub и официални разрешени API; без агресивно polling |
 
-- Кратък welcome с полезни канали и връзки; без натрапчиви DMs.
-- Самоизбор на език, игри, известия и LFG интереси; това не са нива или автоматични рангове.
-- `/report`, `/ticket`, `/suggest` с ограничен достъп, модераторска опашка и приключване на случая.
-- Discord native AutoMod като първи слой; ботът добавя само липсващи правила и полезни логове. Ограниченията и whitelist са конфигурируеми, санкциите са пропорционални; проверка на права и потвърждение за необратими действия.
-- `/poll` остава само за модератори. Един глас на участник; устойчиви резултати след рестарт.
+Go е практичен компромис между малък ресурсен отпечатък, портируемост, concurrency и поддръжка. Не е избран заради мода или обещание за теоретично най-бърз език. Няма нужда от JVM, Node frontend, Redis, PostgreSQL, Kubernetes или постоянно работещ отделен backend в базовия вариант. Ако техническият spike покаже проблем с библиотеката, променяме зависимостта, а не продуктовата цел.
 
-### Activity / късна реализация на старата XP идея
+Вътрешно: модулен монолит, леки in-memory кешове само при нужда, един устойчив scheduler за deadlines, bounded work queues, DB транзакции за конкурентни действия, idempotency, rate-limit aware REST. Discord voice room управление не е audio connection. Няма privileged presence intent по подразбиране. Message Content и Members intents се включват само ако включен модул има доказана нужда и достъп.
 
-XP за чат с cooldown и минимално качество; повтарящи се съобщения, команди, ботове и недопустими канали не носят точки. Ако няма нужния достъп за проверка на съдържание, правилата се адаптират към метаданните, без тиха загуба на функционалност. Voice XP само за реален допустим престой (не AFK, не сам в канал), без точки от време, през което ботът е offline. Сесии се приключват или възстановяват консервативно при рестарт.
+## 6. Измерими цели, не обещания
 
-Съхраняват се ограничени агрегати по guild и user ID, без запис на всичко казано или написано. `/profile` показва XP, ниво и активност; `/leaderboard` показва класация. Няма автоматични level roles. Точни XP стойности и cooldown се избират след тестване; не стимулираме spam.
+Преди release ще измерим върху описан референтен Linux x86-64 хост, 1 vCPU, с тестова конфигурация за една активна guild и симулирани burst събития.
 
-### Gaming Hub
+| Показател | Цел за initial core |
+|---|---|
+| Idle RAM (RSS след warm-up) | ≤ 64 MiB |
+| Работна RAM при тестов товар | ≤ 128 MiB |
+| Idle CPU | средно < 1% от едно ядро за 10 минути извън startup/backup |
+| Локално обработване на стандартно interaction | p95 ≤ 250 ms, без външна network latency |
+| Външни операции | бърз acknowledgement/defer; потребителят вижда статус, не timeout |
+| Persistence | рестарт не дублира канали, заявки, групи, tickets или известия |
+| Traffic | няма периодични преименувания на непроменени канали, липсват tight polling loops |
+| Resilience | недостъпен Twitch/API не спира Discord core |
 
-- `/lfg create`, `/lfg list` — избор на игра, режим, час и слотове; join/leave бутон, ограничен срок, автоматично приключване.
-- Първоначални категории: Minecraft (включително Hypixel SkyBlock), World of Warcraft, Warframe (Underworld-Crusaders clan), Path of Exile; администраторът може да добавя или премахва игри.
-- `/duel @member` — доброволен двубой след потвърждение; кратка забавна механика без залози или икономика.
-- `/game status` / `/minecraft status` — по-късно, само за конфигурирани сървъри. Няма обещание за достъп до външни игрови API преди проверка на условията и ограниченията им.
+Тези числа са инженерни цели, не текущи измервания или гарантирани резултати за всеки сървър. Тества се с изрично описани guild size, активирани модули и натоварване; докладваме реалните измервания. Offline време не се брои за активност. 24/7 работа изисква постоянен хост.
 
-### Streaming Hub
+## 7. Последователност на разработка
 
-- `/stream` — Twitch линк и последен проверен live статус за NotKraziman.
-- Известие при реално начало на stream, една публикация за broadcast ID, без масови mention-и по подразбиране; разрешени са доброволни notification роли.
-- `/event` за планирани стриймове, gaming вечери, турнири и събирания.
-- Опционално: `/stream mode` за модератори/собственик, отделни разрешени voice канали за стрийминг, текстови правила и видимо предупреждение за участниците. Ботът не записва гласови разговори, не цензурира OBS audio и не обещава предотвратяване на Twitch нарушения.
-- Twitch интеграцията използва официален API/webhook подход след проверка; ако няма достъпен HTTPS endpoint, може периодичен status check. Пазим credentials server-side и избягваме дублирани съобщения.
-- OBS и StreamElements остават инструменти за overlay, сцени, alerts и production, а ботът обслужва Discord общността.
+| Етап | Deliverable | Критерий за приемане |
+|---|---|---|
+| 0 — Technical spike | Go/Disgo + SQLite, bot login, native interaction, тестов build/benchmark, CI | Чист build, отделен test token, измерени CPU/RAM, безопасни permissions |
+| 1 — Core | /setup, /hub, /admin, persistent config, BG/EN, Components V2 | Рестарт без загуба на контролите, setup без дубликати, permission checks |
+| 2 — Voice & Parties | Join-to-create, room ownership, LFG, waitlist, voice linkage | Race tests за слотове и claim; ботът не изтрива чужди канали; cleanup и restart reconciliation |
+| 3 — Notifications & Staff | Twitch, preferences, staff inbox, moderation cases | Без повторни broadcast постове, opt-in, надеждни контроли и ограничен достъп |
+| 4 — Support & Events | Tickets, събития, suggestions, recurring reminders | Persistent interactions, isolation на частни данни, без duplicate deliveries |
+| 5 — Insights & extras | Activity aggregates, доброволни XP/leaderboard, announcements и starboard според нуждата | Измерена полза и ресурсен бюджет, retention, no level roles |
+| 6 — Optional | Dashboard/Crusader AI/game adapters | Само при потвърдена нужда и отделен бюджет/граници |
 
-### Проектни и уеб интеграции
+Миграция: запазваме историческия Java проект и commit history; новият Go бот се разработва на отделен branch, тества се със самостоятелно Discord приложение/сървър и минава cutover само след одобрение. Не стартираме два production процеса с едни и същи отговорности. Планът е в draft PR, main остава непокътнат.
 
-Underworld Crusaders има собствена идентичност, публичен сайт и community links. Ботът може да предлага `/links`, `/projects` и `/updates` с конфигурирани публични източници. Опционални известия за release-и и changelog на избрани GitHub проекти; за лични или непублични хранилища не се публикува информация без изрично разрешение. Ботът не променя други хранилища.
+## 8. Източници и вдъхновение
 
-Бъдещ dashboard: Discord OAuth2, проверка на права на сървъра от backend, модулни настройки и статус. Той не изисква преработка на публичните landing страници. Само публична, агрегирана информация се излага към публичен сайт.
+Взимаме полезни концепции, не копираме код, branding или конкретни интерфейси:
+- [Discord server setup](https://support.discord.com/hc/en-us/articles/33023827550359-Discord-Server-Setup-Guide), [Onboarding](https://discord.com/blog/community-onboarding-welcome-your-new-members), [Polls](https://support.discord.com/hc/en-us/articles/22163184112407-Polls-FAQ), [Scheduled Events](https://support.discord.com/hc/en-us/articles/4409494125719-Scheduled-Events), [AutoMod](https://support.discord.com/hc/en-us/articles/4421269296535-AutoMod-FAQ)
+- [Discord components and modals](https://github.com/discord/discord-api-docs/blob/main/developers/platform/components.mdx), [Components V2](https://github.com/discord/discord-api-docs/blob/main/developers/components/overview.mdx)
+- [TempVoice](https://tempvoice.xyz/) — динамични voice rooms
+- [Ori LFG](https://oribot.org/features/looking-for-group) — групи с интерактивни действия и voice rooms
+- [Carl-bot](https://carl.gg/) и [Dyno](https://docs.dyno.gg/) — модулност, staff utilities, предложения
+- [Statbot](https://docs.statbot.net/docs/faq/general/what-is-statbot/) — activity analytics
+- [Sesh](https://sesh.fyi/manual/) — събития и RSVP
+- [Ticket Tool](https://ticket-tool.app/docs/guides/discord-ticket-transcripts) — support workflow; transcript policy тук е наш избор
+- [Twitch EventSub](https://dev.twitch.tv/docs/eventsub/)
+- [Disgo releases](https://github.com/disgoorg/disgo/releases), [Go build](https://go.dev/doc/tutorial/compile-install), [SQLite driver](https://pkg.go.dev/modernc.org/sqlite)
 
-## 4. Техническа посока
+## 9. Дискусионни въпроси
 
-Запазваме Java/Maven/JDA; обсъждана е JDA 6.3.0, но точната стабилна версия и JDK съвместимост се проверяват при имплементацията. Предложение: Java 21 LTS като цел, или Java 17 при ограничение от хостинга. Модулен монолит, без microservices за първа версия.
-
-```text
-CrusaderBot3000/
-  pom.xml
-  src/main/java/com/crusaderbot3000/
-    app/           # startup, shutdown, dependency wiring
-    commands/      # registration, dispatch, context and guards
-    config/        # validated configuration
-    database/      # SQLite connection, repositories, migrations
-    localization/  # bg/en message lookup
-    modules/
-      stats/
-      utility/
-      community/
-      moderation/
-      polls/
-      events/
-      activity/
-      gaming/
-      streaming/
-      projects/
-  src/main/resources/
-    i18n/
-    db/migrations/
-  src/test/java/
-docs/
-```
-
-- SQLite с версии на схемата, prepared statements, транзакции, контролирана конкурентност, backup и проверено restore. При бъдеща нужда — миграция към PostgreSQL, не предварително.
-- Предложени таблици: `schema_version`, `guild_settings`, `guild_stats_channels`, `user_xp`, `voice_sessions`, `polls`, `poll_votes`, `events`, `event_rsvps`, `lfg_posts`, `lfg_members`, `notification_deliveries`, `moderation_cases`. Създаваме таблици само при въвеждане на съответния модул.
-- Graceful shutdown, rate-limit-aware операции, bounded retries, idempotency за постоянни действия и event доставки. При проблем във външен API остава работещ core.
-- Минимални intents; privileged intents се включват само ако дадена функция наистина ги изисква.
-- Secret config чрез средата; без production credentials, съобщения, лични профили или database backups в GitHub.
-- Maven Wrapper, възпроизводим build, JUnit, интеграционни тестове за SQLite, тестове за permissions, scheduling, рестарт, дублирани събития и локализация. GitHub Actions CI за build/test.
-- Docker/Compose или системна услуга (според хостинг); един процес плюс постоянен volume, автоматичен restart, логове, health check и периодичен backup. Локално разработване с отделен Discord test bot.
-
-## 5. Етапи и критерии за приемане
-
-### 0 — Foundation / v2.0-dev
-- Проверка на dependency съвместимост и build; sane config, token environment, structured logs, restart и command framework.
-- SQLite миграции, test guild, CI и README. 
-- **Gate:** чист checkout се build-ва и тества без production secrets; липсващ токен отказва старт с ясно съобщение.
-
-### 1 — Core / v2.0
-- Запазване на петте съществуващи команди, добавяне на server/user info, нов /setup и /config.
-- ID-базирани статистики; канали са видими, но не могат да бъдат join-вани от обикновени членове. BG/EN.
-- **Gate:** два рестарта не създават дубликат; преименуване не губи ID; липса на права не спира целия бот; стойности не се преименуват без промяна.
-
-### 2 — Community / v2.1
-- Welcome, доброволни interest роли, tickets/feedback, модераторска анкета, лека защита от spam и scheduler за събития.
-- **Gate:** немодератор не може да създаде анкета или извърши модерация; гласовете и RSVP се пазят след рестарт; няма нежелани mass mentions.
-
-### 3 — Activity & Games / v2.2
-- XP за чат/voice, profile и leaderboard, LFG и дуели.
-- **Gate:** анти-spam cooldown, AFK и bot filters, предвидимо поведение след offline период; няма раздаване на level roles; join/leave не дублира участници.
-
-### 4 — Creator & Integrations / v2.3
-- Twitch live, event reminders, stream-safe workflow, публични project links/update hooks.
-- **Gate:** едно съобщение за broadcast, отказът на Twitch API не спира бота, роли/пингове са opt-in, без запис на разговори.
-
-### 5 — Expansion / по избор
-- Dashboard, публична status страница, допълнителни игрови адаптери и Crusader AI след одобрение.
-- **Gate:** отделни permissions, ясна политика за данните и доказана реална полза.
-
-## 6. Hosting и операции
-
-Първоначално ботът не е бил постоянно онлайн. Преди да обещаваме 24/7 статистики, XP и известия, уточняваме къде ще работи: локална машина, собствен сървър или VPS. Без uptime няма гаранция за обработка на Discord събития. Планираните задачи имат устойчиви записи и явно поведение при пропуснато изпълнение. Отделни test и production deploy; rollback към последната работеща версия, архив на базата преди миграции. Не е необходима платена AI услуга за основните функции.
-
-## 7. Решения за потвърждение от собственика
-
-1. Java 21 LTS или запазване на Java 17 за съвместимост с хостинга.
-2. Хостинг за реална 24/7 работа и тестов Discord сървър.
-3. Български по подразбиране или английски по подразбиране; тон на отговорите.
-4. Доколко агресивни да са автоматичната модерация и логовете; срокове за запазване на данни.
-5. Кои игрови категории и роли да влязат в първия release; кои точно показатели за XP да бъдат публични.
-6. Приоритети на Twitch, website и GitHub известията, и дали dashboard/AI имат реална нужда.
-
-## 8. Работен процес
-
-Всички разработки в `Kraziman/Crusader-Bot-3000` чрез малки тематични branches, commits и pull requests, с приемателни условия и проверка преди merge към `main`. Планът е начална основа за дискусия — не е разрешение за промяна на production Discord, други репозитории или deploy.
-
-**Следващ конкретен PR:** Core foundation (build, JDA/JDK избор, конфигурация, command routing, тестове и CI), след потвърждение на плана.
+- Кои конкретни функции от други Discord ботове харесва собственикът? Предложеният списък е baseline, не окончателен.
+- Да запазим ли опционален XP/leaderboard и един server counter, или само полезни статистики?
+- Кое е по-важно след Voice и Party: модерация, Twitch, tickets или събития?
+- В каква среда ще работи 24/7 и кои съществуващи канали/роли ще използва?
