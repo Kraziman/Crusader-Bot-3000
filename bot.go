@@ -20,6 +20,7 @@ type Session struct {
 	Config
 	humans  sync.Map
 	joins   []int64
+	jobs    chan struct{}
 	work    sync.Mutex
 	db      *sql.DB
 	c       *bot.Client

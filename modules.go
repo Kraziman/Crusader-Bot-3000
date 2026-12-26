@@ -129,7 +129,17 @@ func (s *Session) dispatch(e interaction, a call, k, x string) {
 	if e.DeferCreateMessage(true) != nil {
 		return
 	}
-	out := func() string { s.work.Lock(); defer s.work.Unlock(); return s.run(a, k, strings.TrimSpace(x)) }()
+	out := s.tr("Busy. Try again shortly.", "Опитай отново след малко.")
+	select {
+	case s.jobs <- struct{}{}:
+		out = func() string {
+			defer func() { <-s.jobs }()
+			s.work.Lock()
+			defer s.work.Unlock()
+			return s.run(a, k, strings.TrimSpace(x))
+		}()
+	default:
+	}
 	out = clip(out, 1800)
 	s.c.Rest.UpdateInteractionResponse(s.c.ApplicationID, e.Token(), d.MessageUpdate{Content: &out, AllowedMentions: &d.AllowedMentions{}})
 }

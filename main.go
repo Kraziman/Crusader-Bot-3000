@@ -67,8 +67,9 @@ func openDB(path string) (*App, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	_, err = db.Exec(schema + "CREATE TABLE IF NOT EXISTS settings(k INTEGER PRIMARY KEY, body TEXT); CREATE TABLE IF NOT EXISTS owned(g TEXT,kind TEXT,owner TEXT,channel TEXT UNIQUE,parent TEXT,PRIMARY KEY(g,kind,owner));")
+	err = migrate(db)
 	if err != nil {
+		db.Close()
 		return nil, err
 	}
 	a := &App{db: db, cfg: Config{Language: "EN"}, done: make(chan struct{})}
@@ -97,7 +98,7 @@ func (a *App) start(token string) string {
 		return "Enter a bot token and save a valid server ID first."
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &Session{Config: a.cfg, db: a.db, cancel: cancel, started: time.Now(), empty: map[snowflake.ID]time.Time{}}
+	s := &Session{jobs: make(chan struct{}, 32), Config: a.cfg, db: a.db, cancel: cancel, started: time.Now(), empty: map[snowflake.ID]time.Time{}}
 	c, err := disgo.New(token, bot.WithGatewayConfigOpts(gateway.WithIntents(intents()...)), bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagRoles, cache.FlagVoiceStates, cache.FlagGuilds, cache.FlagChannels)), bot.WithEventListenerFunc(s.join), bot.WithEventListenerFunc(s.message), bot.WithEventListenerFunc(s.modal), bot.WithEventListenerFunc(s.button), bot.WithEventListenerFunc(s.command), bot.WithEventListenerFunc(s.voice), bot.WithEventListenerFunc(s.deleted))
 	if err != nil {
 		cancel()

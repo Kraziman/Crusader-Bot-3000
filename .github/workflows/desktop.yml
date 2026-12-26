@@ -12,6 +12,15 @@ jobs:
           go-version-file: go.mod
       - run: go test -race -cover ./...
       - run: go test -bench Queue -benchmem ./...
+  resources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Measure simulated one-guild idle and burst performance
+        run: CB_PROFILE=1 taskset -c "$(awk '/Cpus_allowed_list/ {print $2}' /proc/self/status | cut -d, -f1 | cut -d- -f1)" go test -timeout 15m -count=1 -run TestOfflineProfile -v .
   windows:
     runs-on: windows-latest
     steps:
