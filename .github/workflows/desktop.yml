@@ -1,0 +1,21 @@
+name: Desktop build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go mod verify
+      - run: go test ./...
+      - run: go vet ./...
+      - run: go build -trimpath -ldflags="-s -w" -o CrusaderBot3000.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CrusaderBot3000-Windows
+          path: CrusaderBot3000.exe
+

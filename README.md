@@ -1,3 +1,9 @@
+# Crusader Bot 3000
+
+[Windows desktop bot setup and build instructions](DESKTOP.md) · [Roadmap](docs/ROADMAP-2027.md)
+
+## Historical Java project
+
 # Discord Server Stats Tracker
 
 A Discord bot that automatically updates server statistics in voice channels.
@@ -91,3 +97,4 @@ The bot will automatically create a `📊 Server Stats` category with voice chan
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+

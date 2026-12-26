@@ -43,3 +43,9 @@ bin/
 
 # Ignore Token.java
 src/main/java/com/kraziman/crusaderbot3000/Token.java
+/.tools/
+*.exe
+*.db*
+.env*
+*.sqlite*
+*.log

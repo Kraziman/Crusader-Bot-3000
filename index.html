@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Crusader Bot 3000</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1018;color:#eef3ff;font:15px/1.5 "Segoe UI",sans-serif}main{max-width:1000px;margin:auto;padding:32px 26px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #293345;padding-bottom:22px}strong{font-size:20px;letter-spacing:-.4px}b{color:#87ebcd}small,p{color:#a7b5ca}small{font-size:13px}h1{font-size:34px;margin:6px 0;letter-spacing:-1px}h2{font-size:18px;margin:0 0 6px}p{margin:3px 0 16px}.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}article{padding:24px;background:#151c28;border:1px solid #2a3548;border-radius:16px;margin-bottom:16px}label{display:block;color:#cad5e7;font-size:14px;margin:12px 0}input,select,button{font:inherit;border:1px solid #35435c;border-radius:9px;padding:10px 14px;background:#0d1420;color:inherit}input,select{width:100%;margin-top:5px}button{cursor:pointer;background:#243047;font-weight:600}button:hover{border-color:#86eace}button:disabled,fieldset:disabled{opacity:.52;cursor:default}.primary{background:#83e5c4;color:#09241e}fieldset{padding:0;border:0;margin:0;min-width:0}hr{border:0;border-top:1px solid #2c394d;margin:20px 0}#msg{padding:14px 18px;background:#192b37;border-left:3px solid #83e5c4;margin:18px 0;color:#d4ede9}#state{color:#ffca81}#state.on{color:#83e5c4}.brand{display:flex;align-items:center;gap:10px}svg{width:34px}button:focus-visible,input:focus-visible{outline:2px solid #83e5c4}@media(max-width:740px){.grid{grid-template-columns:1fr}}
+</style>
+<main><header><div class="brand"><svg viewBox="0 0 40 44"><path fill="#83e5c4" d="M20 1 38 7v14Q36 35 20 43 4 35 2 21V7Z"/><path fill="#102333" d="M18 7h4v8h9v4h-9v15l-2 3-2-3V19H9v-4h9z"/></svg><strong>Crusader Bot <b>3000</b></strong></div><div class="row"><small>LOCAL HOST</small><button id="quit">Quit</button></div></header>
+<div class="row" style="margin-top:20px"><h1>Server console</h1><div><strong id="state">Offline</strong><br><small id="detail"></small></div></div>
+<div role="status" id="msg">Start with a test server. Nothing connects until you press Start.</div>
+<div class="grid"><article><fieldset id="settings"><h2>Server settings</h2><label>Discord server ID<input id="Guild" inputmode="numeric" placeholder="Copy Server ID"></label><label>Discord reply language<select id="Language"><option>EN</option><option>BG</option></select></label>
+<hr><h2>Voice Hub</h2><small>Optional. Joining the entry creates a room. Empty bot rooms expire after a minute.</small><label>Join-to-create channel ID<input id="Entry"></label><label>Temporary voice category ID<input id="Voice"></label>
+<hr><h2>Private tickets</h2><small>Optional. Use a private test category and a trusted staff role. Leave both blank to disable.</small><label>Ticket category ID<input id="Tickets"></label><label>Staff role ID<input id="Staff"></label><button id="save" class="primary">Save settings</button></fieldset></article>
+<section><article><h2>Bot connection</h2><p>Settings stay on this computer. The token stays in memory for the session.</p><label>Discord bot token<input id="token" type="password" autocomplete="off" placeholder="Or use DISCORD_TOKEN"></label>
+<div class="row"><button id="start" class="primary">Start</button><button id="stop">Stop</button></div></article>
+<article><h2>Command setup</h2><p>Check server and channel IDs first. Publishing adds or updates commands for the saved server.</p><p><b>/hub</b> &nbsp; Member guide<br><b>/admin</b> &nbsp; Status and permissions<br><b>/setup</b> &nbsp; Settings overview<br><b>/ticket</b> &nbsp; When tickets are enabled</p>
+<div class="row"><button id="check">Check IDs</button><button id="publish">Publish commands</button></div></article>
+<small>Closing this tab keeps the bot running. Use Quit to end the local process. Reopen this page at 127.0.0.1:38764.</small></section></div></main>
+<script>
+const el=id=>document.getElementById(id),fields=['Guild','Voice','Entry','Tickets','Staff','Language']
+let busy=false,dirty=false,loaded=false
+el('settings').oninput=()=>{dirty=true;el('start').disabled=true;el('msg').textContent='Save your changes before starting.'}
+async function run(action){
+if(busy)return
+if(action==='publish'&&!confirm('Publish commands on server '+el('Guild').value+'?'))return
+busy=true
+try{
+const data=Object.fromEntries(fields.map(k=>[k,el(k).value.trim()]))
+if(action==='start'){data.Token=el('token').value;el('token').value=''}
+let r=await fetch('/'+action,{method:'POST',headers:{'X-Session':'SESSION_KEY','Content-Type':'application/json'},body:JSON.stringify(data)})
+if(!r.ok)throw Error()
+let d=await r.json()
+if(!loaded||action==='save'&&d.message.startsWith('Configuration saved')){fields.forEach(k=>el(k).value=d.settings[k]);loaded=true;dirty=false}
+let on=d.status!=='Offline'
+el('settings').disabled=on;el('state').textContent=d.status;el('state').className=on?'on':''
+el('detail').textContent=d.detail
+el('start').disabled=dirty||on;el('token').disabled=on
+for(let k of ['stop','check','publish'])el(k).disabled=!on
+if(d.message)el('msg').textContent=d.message
+if(action==='quit'){clearInterval(timer);el('msg').textContent='Application closed. You can close this tab.';document.querySelectorAll('button').forEach(b=>b.disabled=true)}
+}catch{el('msg').textContent='Console disconnected. Reopen the desktop application or reload this tab.'}finally{busy=false}}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>run(b.id))
+const timer=setInterval(()=>run('state'),5000);run('state')
+</script></html>
