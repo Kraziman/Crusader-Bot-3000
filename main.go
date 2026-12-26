@@ -46,7 +46,7 @@ func id(s string) snowflake.ID {
 	return v
 }
 func (c Config) valid() bool {
-	if c.Language != "EN" && c.Language != "BG" || c.Guild == "" || (c.Entry == "") != (c.Voice == "") || (c.Tickets == "") != (c.Staff == "") {
+	if c.Language != "EN" && c.Language != "BG" || c.Guild == "" || (c.Entry == "") != (c.Voice == "") || c.Tickets != "" && c.Staff == "" {
 		return false
 	}
 	seen := map[string]bool{}
@@ -67,7 +67,7 @@ func openDB(path string) (*App, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	_, err = db.Exec("CREATE TABLE IF NOT EXISTS settings(k INTEGER PRIMARY KEY, body TEXT); CREATE TABLE IF NOT EXISTS owned(g TEXT,kind TEXT,owner TEXT,channel TEXT UNIQUE,parent TEXT,PRIMARY KEY(g,kind,owner));")
+	_, err = db.Exec(schema + "CREATE TABLE IF NOT EXISTS settings(k INTEGER PRIMARY KEY, body TEXT); CREATE TABLE IF NOT EXISTS owned(g TEXT,kind TEXT,owner TEXT,channel TEXT UNIQUE,parent TEXT,PRIMARY KEY(g,kind,owner));")
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func (a *App) start(token string) string {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{Config: a.cfg, db: a.db, cancel: cancel, started: time.Now(), empty: map[snowflake.ID]time.Time{}}
-	c, err := disgo.New(token, bot.WithGatewayConfigOpts(gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildVoiceStates)), bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagVoiceStates, cache.FlagGuilds, cache.FlagChannels)), bot.WithEventListenerFunc(s.command), bot.WithEventListenerFunc(s.voice), bot.WithEventListenerFunc(s.deleted))
+	c, err := disgo.New(token, bot.WithGatewayConfigOpts(gateway.WithIntents(intents()...)), bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagRoles, cache.FlagVoiceStates, cache.FlagGuilds, cache.FlagChannels)), bot.WithEventListenerFunc(s.join), bot.WithEventListenerFunc(s.message), bot.WithEventListenerFunc(s.modal), bot.WithEventListenerFunc(s.button), bot.WithEventListenerFunc(s.command), bot.WithEventListenerFunc(s.voice), bot.WithEventListenerFunc(s.deleted))
 	if err != nil {
 		cancel()
 		return "Invalid bot token."
@@ -112,6 +112,8 @@ func (a *App) start(token string) string {
 		return "Login failed. Check bot credentials and network."
 	}
 	a.live = s
+	go s.feeds(ctx)
+	go s.background(ctx)
 	go s.clean(ctx)
 	return "Gateway started. Run checks before publishing commands."
 }
@@ -149,7 +151,7 @@ func (a *App) handler(origin, key string) http.HandlerFunc {
 			if a.live != nil {
 				msg = "Stop first."
 			} else if !in.Config.valid() {
-				msg = "Use unique Discord IDs. Fill both IDs in each optional pair or leave both empty."
+				msg = "Use unique Discord IDs. Voice requires both IDs. Tickets require staff."
 			} else {
 				b, _ := json.Marshal(in.Config)
 				if _, err := a.db.Exec("INSERT OR REPLACE INTO settings VALUES(1,?)", string(b)); err != nil {

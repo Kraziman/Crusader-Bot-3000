@@ -18,6 +18,9 @@ import (
 type ID = snowflake.ID
 type Session struct {
 	Config
+	humans  sync.Map
+	joins   []int64
+	work    sync.Mutex
 	db      *sql.DB
 	c       *bot.Client
 	started time.Time
@@ -27,6 +30,7 @@ type Session struct {
 	notice  atomic.Value
 }
 
+func (s *Session) human(u ID) bool { _, ok := s.humans.Load(u); return ok }
 func (s *Session) tr(en, bg string) string {
 	if s.Language == "BG" {
 		return bg
@@ -62,6 +66,9 @@ func (s *Session) check(publish bool) string {
 			return "Check the ticket staff role."
 		}
 	}
+	if warning := s.checkAccess(); warning != "" {
+		return warning
+	}
 	if !publish {
 		return "Server and configured IDs found. Test effective permissions in a staging server."
 	}
@@ -70,12 +77,18 @@ func (s *Session) check(publish bool) string {
 			continue
 		}
 		cmd := discord.SlashCommandCreate{Name: v[0], Description: v[1]}
+		if v[0] == "setup" {
+			cmd.Options = []discord.ApplicationCommandOption{discord.ApplicationCommandOptionString{Name: "action", Description: "export, confirm or setting and value"}}
+		}
 		if v[0] == "admin" || v[0] == "setup" {
 			cmd.DefaultMemberPermissions = omit.NewPtr(discord.PermissionManageGuild)
 		}
 		if _, err := s.c.Rest.CreateGuildCommand(s.c.ApplicationID, g, cmd); err != nil {
 			return "Registration stopped at /" + v[0] + ". Check application access and retry."
 		}
+	}
+	if err := s.publishExtra(); err != nil {
+		return "Additional commands failed to register."
 	}
 	return "Guild commands published. Other commands were preserved."
 }
@@ -84,6 +97,27 @@ func (s *Session) command(e *events.ApplicationCommandInteractionCreate) {
 		return
 	}
 	name := e.Data.CommandName()
+	a := s.actor(e.User().ID, e.Channel().ID(), e.Member())
+	switch data := e.Data.(type) {
+	case discord.MessageCommandInteractionData:
+		e.Modal(form("report "+a.ch.String()+"/"+data.TargetID().String(), "Report message"))
+		return
+	case discord.UserCommandInteractionData:
+		e.Modal(form("report "+data.TargetID().String(), "Report user"))
+		return
+	case discord.SlashCommandInteractionData:
+		x := data.String("action")
+		if name == "room" && x == "" {
+			e.CreateMessage(s.roomPanel())
+			return
+		}
+		if _, ok := help[name]; ok || name == "setup" && x != "" {
+			s.dispatch(e, a, name, x)
+			return
+		}
+	default:
+		return
+	}
 	say := func(x string) {
 		e.CreateMessage(discord.MessageCreate{Flags: discord.MessageFlagEphemeral | discord.MessageFlagIsComponentsV2, Components: []discord.LayoutComponent{discord.NewTextDisplay("## Crusader Bot 3000\n" + x)}})
 	}
@@ -96,14 +130,28 @@ func (s *Session) command(e *events.ApplicationCommandInteractionCreate) {
 		if s.Tickets != "" {
 			msg += s.tr("\nUse **/ticket** for private support.", "\nИзползвай **/ticket** за лична помощ.")
 		}
-		say(msg)
+		msg += "\n/profile · /notify · /remind · /links · /stream"
+		if s.get("cfg:party") != "" {
+			msg += "\n/party · /event"
+		}
+		if s.get("cfg:ideas") != "" {
+			msg += "\n/suggest"
+		}
+		buttons := []discord.ActionRowSubComponent{button("Profile", "profile"), button("Notifications", "notify")}
+		if s.Tickets != "" {
+			buttons = append(buttons, button("Support", "ticket"))
+		}
+		if s.Entry != "" {
+			buttons = append(buttons, button("Room", "room"))
+		}
+		e.CreateMessage(discord.MessageCreate{Flags: discord.MessageFlagEphemeral | discord.MessageFlagIsComponentsV2, Components: []discord.LayoutComponent{discord.NewTextDisplay("## Crusader Bot 3000\n" + msg), discord.NewActionRow(buttons...)}})
 	case "admin", "setup":
 		if e.Member().Permissions&(discord.PermissionManageGuild|discord.PermissionAdministrator) == 0 {
 			say("Manage Server required.")
 			return
 		}
 		if name == "setup" {
-			say(fmt.Sprintf(s.tr("Edit these settings on the host. Stop, save, then restart.", "Редактирай настройките на компютъра. Спри, запази и стартирай отново.")+"\nGuild %s · %s\nVoice %s / %s\nTickets %s / %s", s.Guild, s.Language, s.Entry, s.Voice, s.Tickets, s.Staff))
+			e.CreateMessage(s.setupPanel())
 			return
 		}
 		msg := fmt.Sprintf("%s %s", s.tr("Uptime", "Време онлайн"), time.Since(s.started).Round(time.Second))
@@ -115,17 +163,13 @@ func (s *Session) command(e *events.ApplicationCommandInteractionCreate) {
 				msg += fmt.Sprintf("\n%s · %t", v.n, *p&v.p != 0)
 			}
 		}
-		say(msg)
+		say(msg + s.diagnose())
 	case "ticket":
 		if s.Tickets == "" {
 			say("Tickets disabled.")
 			return
 		}
-		if e.DeferCreateMessage(true) != nil {
-			return
-		}
-		msg := s.ticket(e.User().ID)
-		s.c.Rest.UpdateInteractionResponse(s.c.ApplicationID, e.Token(), discord.MessageUpdate{Content: &msg})
+		e.Modal(s.ticketForm())
 	}
 }
 func (s *Session) lookup(kind string, u ID) (ID, error) {
@@ -169,6 +213,13 @@ func (s *Session) ticket(u ID) string {
 }
 func (s *Session) voice(e *events.GuildVoiceStateUpdate) {
 	v := e.VoiceState
+	if v.GuildID == id(s.Guild) {
+		if v.ChannelID == nil {
+			s.humans.Delete(v.UserID)
+		} else if e.Member.User.ID == v.UserID && !e.Member.User.Bot {
+			s.humans.Store(v.UserID, true)
+		}
+	}
 	if s.Entry == "" || v.GuildID != id(s.Guild) || v.ChannelID == nil || *v.ChannelID != id(s.Entry) || e.Member.User.Bot {
 		return
 	}
@@ -272,6 +323,9 @@ func (s *Session) expired(ch ID, busy bool, now time.Time) bool {
 }
 func (s *Session) deleted(e *events.GuildChannelDelete) {
 	if e.GuildID == id(s.Guild) {
+		if s.owner("ticket", e.ChannelID) != 0 || s.owner("closed:"+e.ChannelID.String(), e.ChannelID) != 0 {
+			s.put("case:"+e.ChannelID.String(), "")
+		}
 		s.db.Exec("delete from owned where g=? and channel=?", s.Guild, e.ChannelID.String())
 	}
 }
